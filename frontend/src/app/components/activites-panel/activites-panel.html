@@ -1,0 +1,174 @@
+<div class="panel" *ngIf="connecte">
+  <div class="panel-heading">
+    <div>
+      <h3>{{ editionId !== null ? 'Modifier l’activité' : 'Ajouter une activité' }}</h3>
+      <p>Planifier et suivre les actions liées aux accords de coopération</p>
+    </div>
+    <button
+      *ngIf="editionId !== null"
+      type="button"
+      class="outline-btn"
+      (click)="annulerEdition()">
+      Annuler la modification
+    </button>
+  </div>
+
+  <form (ngSubmit)="enregistrer()" class="form-grid">
+    <div *ngIf="accordId === null">
+      <label>Accord concerné *</label>
+      <select name="actAccord" [(ngModel)]="formulaire.idAccord" required>
+        <option value="">Choisir un accord</option>
+        <option *ngFor="let a of accords" [value]="a.idAccord">
+          {{ a.reference }} — {{ a.titre }}
+        </option>
+      </select>
+    </div>
+
+    <div>
+      <label>Intitulé de l'activité *</label>
+      <input
+        name="actIntitule"
+        placeholder="Ex : Atelier conjoint de recherche"
+        [(ngModel)]="formulaire.intitule"
+        required>
+    </div>
+
+    <div>
+      <label>Statut *</label>
+      <select name="actStatut" [(ngModel)]="formulaire.statut">
+        <option *ngFor="let s of statuts" [value]="s">{{ s }}</option>
+      </select>
+    </div>
+
+    <div>
+      <label>Responsable</label>
+      <input
+        name="actResponsable"
+        placeholder="Nom du responsable"
+        [(ngModel)]="formulaire.responsable">
+    </div>
+
+    <div>
+      <label>Date prévue</label>
+      <input type="date" name="actDatePrevue" [(ngModel)]="formulaire.datePrevue">
+    </div>
+
+    <div>
+      <label>Date de réalisation</label>
+      <input type="date" name="actDateRealisation" [(ngModel)]="formulaire.dateRealisation">
+    </div>
+
+    <div class="full">
+      <label>Description</label>
+      <textarea
+        name="actDescription"
+        placeholder="Détails de l'activité..."
+        [(ngModel)]="formulaire.description"></textarea>
+    </div>
+
+    <div class="full">
+      <label>Observations</label>
+      <textarea
+        name="actObservations"
+        placeholder="Notes ou suivi..."
+        [(ngModel)]="formulaire.observations"></textarea>
+    </div>
+
+    <div class="full btn-group">
+      <button class="primary-btn" type="submit" [disabled]="sauvegarde">
+        {{ sauvegarde ? 'Enregistrement...' : (editionId !== null ? '✓ Enregistrer les modifications' : '+ Ajouter l’activité') }}
+      </button>
+      <button
+        *ngIf="editionId !== null"
+        type="button"
+        class="outline-btn"
+        (click)="annulerEdition()">
+        Annuler
+      </button>
+    </div>
+  </form>
+</div>
+
+<div class="panel">
+  <div class="panel-heading">
+    <div>
+      <h3>Liste des activités</h3>
+      <p>{{ chargement ? 'Chargement...' : activitesFiltrees.length + ' activité(s)' }}</p>
+    </div>
+
+    <div class="btn-group">
+      <select
+        *ngIf="accordId === null"
+        [(ngModel)]="filtreAccordId"
+        class="inline-select">
+        <option value="">Tous les accords</option>
+        <option *ngFor="let a of accords" [value]="a.idAccord">
+          {{ a.reference }}
+        </option>
+      </select>
+
+      <select [(ngModel)]="filtreStatut" class="inline-select">
+        <option value="">Tous les statuts</option>
+        <option *ngFor="let s of statuts" [value]="s">{{ s }}</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th *ngIf="accordId === null">Accord</th>
+          <th>Intitulé</th>
+          <th>Responsable</th>
+          <th>Date prévue</th>
+          <th>Date réalisation</th>
+          <th>Statut</th>
+          <th *ngIf="connecte">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let act of activitesFiltrees">
+          <td *ngIf="accordId === null">
+            <strong>{{ act.accord?.reference || '—' }}</strong>
+          </td>
+          <td>
+            <strong>{{ act.intitule }}</strong>
+            <div class="sub-text" *ngIf="act.description">{{ act.description }}</div>
+          </td>
+          <td>{{ act.responsable || '—' }}</td>
+          <td>{{ act.datePrevue || '—' }}</td>
+          <td>{{ act.dateRealisation || '—' }}</td>
+          <td>
+            <span class="status" [ngClass]="classeStatut(act.statut)">
+              {{ act.statut }}
+            </span>
+          </td>
+          <td *ngIf="connecte">
+            <div class="btn-group">
+              <select
+                class="mini-select"
+                [ngModel]="act.statut"
+                (ngModelChange)="changerStatutRapide(act, $event)"
+                title="Changer rapidement le statut">
+                <option *ngFor="let s of statuts" [value]="s">{{ s }}</option>
+              </select>
+              <button type="button" class="edit-btn" (click)="commencerEdition(act)">
+                Modifier
+              </button>
+              <button type="button" class="delete-btn" (click)="supprimer(act.idActivite)">
+                Supprimer
+              </button>
+            </div>
+          </td>
+        </tr>
+
+        <tr *ngIf="!chargement && activitesFiltrees.length === 0">
+          <td [attr.colspan]="accordId === null ? (connecte ? 7 : 6) : (connecte ? 6 : 5)" class="empty">
+            Aucune activité enregistrée pour ces critères.
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>

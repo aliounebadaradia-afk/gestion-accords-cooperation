@@ -1,0 +1,67 @@
+
+# ==========================================
+# COMPILATION ET FICHIERS GENERES
+# ==========================================
+/dist/
+/tmp/
+/out-tsc/
+/bazel-out/
+**/target/
+**/build/
+**/.angular/cache/
+
+# ==========================================
+# DEPENDANCES NODE.JS
+# ==========================================
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ==========================================
+# IDE ET EDITEURS
+# ==========================================
+.idea/
+.project
+.classpath
+.c9/
+*.launch
+.settings/
+*.sublime-workspace
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+!.vscode/mcp.json
+.history/
+
+# ==========================================
+# FICHIERS TEMPORAIRES ET SYSTEME
+# ==========================================
+.DS_Store
+Thumbs.db
+*.log
+*.tmp
+*.bak
+*.backup
+.sass-cache/
+coverage/
+__screenshots__/
+
+# ==========================================
+# VARIABLES D'ENVIRONNEMENT ET SECRETS
+# ==========================================
+.env
+.env.*
+!.env.example
+application-local.properties
+application-secrets.properties
+
+# ==========================================
+# DOCUMENTS TELEVERSES ET STOCKAGE LOCAL
+# ==========================================
+**/uploads/
+# Fichiers de configuration accidentels
+TON_MOT_DE_PASSE_ADMIN*

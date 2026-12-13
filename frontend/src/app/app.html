@@ -1,0 +1,982 @@
+
+<div class="layout">
+  <aside class="sidebar" [class.open]="menuOuvert">
+    <div class="brand">
+      <div class="brand-icon">AC</div>
+      <div>
+        <strong>COOPÉRATION</strong>
+        <small>UNCHK · Accords</small>
+      </div>
+      <button type="button" class="mobile-close" (click)="menuOuvert=false">✕</button>
+    </div>
+
+    <div class="menu-label">MENU PRINCIPAL</div>
+
+    <button (click)="aller('dashboard')" [class.active]="page==='dashboard'">
+      ▦ Tableau de bord
+    </button>
+
+    <button (click)="aller('accords')" [class.active]="page==='accords'">
+      ▤ Accords
+    </button>
+
+    <button (click)="aller('activites')" [class.active]="page==='activites'">
+      ☑ Activités
+    </button>
+
+    <button (click)="aller('comites')" [class.active]="page==='comites'">
+      ⛨ Comités de suivi
+    </button>
+
+    <button (click)="aller('documents')" [class.active]="page==='documents'">
+      📄 Documents
+    </button>
+
+    <button (click)="aller('partenaires')" [class.active]="page==='partenaires'">
+      ♧ Partenaires
+    </button>
+
+    <button (click)="aller('recherche')" [class.active]="page==='recherche'">
+      ⌕ Recherche
+    </button>
+
+    <button (click)="aller('public')" [class.active]="page==='public'">
+      ◎ Accès public
+    </button>
+
+    <!-- NOUVEAU : ACCÈS À LA CONNEXION ADMINISTRATEUR -->
+    <button
+      (click)="aller('login')"
+      [class.active]="page==='login'"
+      *ngIf="!connecte">
+      🔐 Connexion administrateur
+    </button>
+
+    <div class="sidebar-bottom">
+      <div class="user-avatar">AD</div>
+      <div class="user-info">
+        <strong>Administration</strong>
+        <small>{{connecte ? 'Connecté' : 'Mode public'}}</small>
+      </div>
+
+      <button class="logout" *ngIf="connecte" (click)="deconnecter()">
+        ↪
+      </button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button type="button" class="mobile-menu-btn" (click)="menuOuvert=!menuOuvert">☰</button>
+        <div>
+          <span class="breadcrumb">{{ filAriane }}</span>
+
+          <h2>
+            {{
+              page==='dashboard' ? 'Tableau de bord' :
+              page==='accords' ? 'Gestion des accords' :
+              page==='accord-detail' ? 'Détails de l’accord' :
+              page==='activites' ? 'Gestion des activités' :
+              page==='comites' ? 'Gestion des comités de suivi' :
+              page==='documents' ? 'Gestion des documents PDF' :
+              page==='partenaires' ? 'Gestion des partenaires' :
+              page==='recherche' ? 'Recherche multicritère' :
+              page==='public' ? 'Accords publiés' :
+              page==='login' || page==='admin' ? 'Connexion administrateur' :
+              'Administration'
+            }}
+          </h2>
+        </div>
+      </div>
+
+      <div class="top-right">
+        <span class="status-dot" [class.public]="!connecte"></span>
+        <span>{{connecte ? 'Administrateur connecté' : 'Consultation publique'}}</span>
+        <button
+          *ngIf="!connecte && page!=='login'"
+          type="button"
+          class="outline-btn mini-btn"
+          (click)="aller('login')">
+          Se connecter
+        </button>
+      </div>
+    </header>
+
+    <div class="content">
+
+      <div class="alert success" *ngIf="message">
+        <span>{{message}}</span>
+        <button type="button" class="alert-close" (click)="message=''">×</button>
+      </div>
+
+      <div class="alert error" *ngIf="erreur">
+        <span>{{erreur}}</span>
+        <button type="button" class="alert-close" (click)="erreur=''">×</button>
+      </div>
+
+      <!-- TABLEAU DE BORD -->
+      <section *ngIf="page==='dashboard'">
+        <div class="welcome">
+          <div>
+            <span class="eyebrow">PLATEFORME DE COOPÉRATION UNCHK</span>
+            <h1>Pilotage des accords de coopération</h1>
+            <p>
+              Centralisez les partenaires, suivez les conventions, animez les comités et archivez les documents officiels.
+            </p>
+            <div class="btn-group welcome-actions">
+              <button type="button" class="accent-btn" (click)="aller('recherche')">
+                ⌕ Recherche multicritère
+              </button>
+              <button type="button" class="ghost-btn" *ngIf="connecte" (click)="aller('accords')">
+                + Nouvel accord
+              </button>
+              <button type="button" class="ghost-btn" *ngIf="!connecte" (click)="aller('login')">
+                🔐 Espace administrateur
+              </button>
+            </div>
+          </div>
+          <div class="welcome-icon">🌍</div>
+        </div>
+
+        <div class="stats">
+          <div class="stat-card">
+            <span>Total des accords</span>
+            <strong>{{accords.length}}</strong>
+            <small>{{accordsPublies}} publié(s) dans l'espace public</small>
+          </div>
+
+          <div class="stat-card">
+            <span>Accords actifs</span>
+            <strong>{{actifs}}</strong>
+            <small>{{enPreparation}} en préparation · {{expires}} expiré(s)</small>
+          </div>
+
+          <div class="stat-card">
+            <span>Partenaires</span>
+            <strong>{{connecte ? partenaires.length : paysDisponibles.length}}</strong>
+            <small>{{paysDisponibles.length}} pays représenté(s)</small>
+          </div>
+
+          <div class="stat-card" *ngIf="connecte">
+            <span>Suivi & Documents</span>
+            <strong>{{activites.length}}</strong>
+            <small>{{activitesRealisees}} réalisée(s) · {{comites.length}} comité(s) · {{documents.length}} PDF</small>
+          </div>
+
+          <div class="stat-card" *ngIf="!connecte">
+            <span>Accords publiés</span>
+            <strong>{{accordsPublies}}</strong>
+            <small>Consultables librement</small>
+          </div>
+        </div>
+
+        <div class="dashboard-grid">
+          <div class="panel">
+            <div class="panel-heading">
+              <div>
+                <h3>Répartition par statut</h3>
+                <p>État global du portefeuille d'accords</p>
+              </div>
+            </div>
+
+            <div class="progress-list">
+              <div class="progress-item" *ngFor="let item of repartitionStatuts">
+                <div class="progress-meta">
+                  <span>{{item.label}}</span>
+                  <strong>{{item.count}} ({{item.pct}}%)</strong>
+                </div>
+                <div class="progress-track">
+                  <div class="progress-fill" [ngClass]="item.cls" [style.width.%]="item.pct"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-heading">
+              <div>
+                <h3>Principaux pays partenaires</h3>
+                <p>Couverture géographique des accords</p>
+              </div>
+              <button type="button" class="outline-btn mini-btn" (click)="aller('recherche')">
+                Filtrer par pays →
+              </button>
+            </div>
+
+            <div class="country-list" *ngIf="topPaysPartenaires.length > 0">
+              <div class="country-row" *ngFor="let p of topPaysPartenaires">
+                <span>{{p.pays}}</span>
+                <span class="chip">{{p.count}} accord(s)</span>
+              </div>
+            </div>
+            <p class="sub-text" *ngIf="topPaysPartenaires.length === 0">
+              Aucune donnée géographique disponible pour le moment.
+            </p>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-heading">
+            <div>
+              <h3>Derniers accords</h3>
+              <p>Vue d'ensemble des conventions enregistrées</p>
+            </div>
+            <div class="btn-group">
+              <button class="outline-btn" (click)="aller('recherche')">
+                ⌕ Rechercher
+              </button>
+              <button class="outline-btn" (click)="aller(connecte ? 'accords' : 'public')">
+                Voir tous les accords →
+              </button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Référence</th>
+                  <th>Intitulé</th>
+                  <th>Partenaire</th>
+                  <th>Pays</th>
+                  <th>Signature</th>
+                  <th>Statut</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                <tr *ngFor="let a of accords.slice(0,5)">
+                  <td><strong>{{a.reference}}</strong></td>
+                  <td>{{a.titre}}</td>
+                  <td>{{a.partenaire?.nom || 'Non renseigné'}}</td>
+                  <td>{{a.partenaire?.pays || '—'}}</td>
+                  <td>{{a.dateSignature || '—'}}</td>
+                  <td>
+                    <span class="status" [ngClass]="classeStatutAccord(a.statut)">
+                      {{a.statut}}
+                    </span>
+                  </td>
+                  <td>
+                    <button type="button" class="edit-btn" (click)="ouvrirAccord(a)">
+                      Détails
+                    </button>
+                  </td>
+                </tr>
+
+                <tr *ngIf="accords.length===0">
+                  <td colspan="7" class="empty">
+                    Aucun accord disponible.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- CONNEXION ADMINISTRATEUR -->
+      <section *ngIf="(page==='login' || page==='admin') && !connecte">
+        <div class="panel form-panel">
+          <h3>Connexion administrateur</h3>
+          <p>Connectez-vous pour accéder à la gestion des données.</p>
+
+          <form (ngSubmit)="connecter()">
+            <label>Identifiant</label>
+            <input
+              name="identifiant"
+              [(ngModel)]="identifiant"
+              required>
+
+            <label>Mot de passe</label>
+            <input
+              type="password"
+              name="motDePasse"
+              [(ngModel)]="motDePasse"
+              required>
+
+            <button class="primary-btn" type="submit">
+              Se connecter
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- PARTENAIRES -->
+      <section *ngIf="page==='partenaires' && connecte">
+        <div class="panel" *ngIf="connecte">
+          <div class="panel-heading">
+            <div>
+              <h3>{{ editionPartenaireId !== null ? 'Modifier le partenaire' : 'Nouveau partenaire' }}</h3>
+              <p>Enregistrer ou mettre à jour un établissement partenaire</p>
+            </div>
+            <button
+              *ngIf="editionPartenaireId !== null"
+              type="button"
+              class="outline-btn"
+              (click)="annulerEditionPartenaire()">
+              Annuler
+            </button>
+          </div>
+
+          <form (ngSubmit)="ajouterPartenaire()" class="form-grid">
+            <div>
+              <label>Nom du partenaire *</label>
+              <input name="nom" [(ngModel)]="nouveauPartenaire.nom" required>
+            </div>
+
+            <div>
+              <label>Type *</label>
+              <select name="type" [(ngModel)]="nouveauPartenaire.typePartenaire">
+                <option>UNIVERSITE</option>
+                <option>INSTITUTION</option>
+                <option>ENTREPRISE</option>
+                <option>ONG</option>
+                <option>AUTRE</option>
+              </select>
+            </div>
+
+            <div>
+              <label>Pays *</label>
+              <input name="pays" [(ngModel)]="nouveauPartenaire.pays" required>
+            </div>
+
+            <div>
+              <label>Ville</label>
+              <input name="ville" [(ngModel)]="nouveauPartenaire.ville">
+            </div>
+
+            <div>
+              <label>Email</label>
+              <input type="email" name="email" [(ngModel)]="nouveauPartenaire.email">
+            </div>
+
+            <div>
+              <label>Téléphone</label>
+              <input name="telephone" [(ngModel)]="nouveauPartenaire.telephone">
+            </div>
+
+            <div>
+              <label>Site web</label>
+              <input name="siteWeb" placeholder="https://..." [(ngModel)]="nouveauPartenaire.siteWeb">
+            </div>
+
+            <div>
+              <label>Adresse</label>
+              <input name="adresse" [(ngModel)]="nouveauPartenaire.adresse">
+            </div>
+
+            <div class="full">
+              <label>Description</label>
+              <textarea name="partDescription" [(ngModel)]="nouveauPartenaire.description"></textarea>
+            </div>
+
+            <div class="full btn-group">
+              <button class="primary-btn" type="submit" [disabled]="chargement">
+                {{ editionPartenaireId !== null ? '✓ Enregistrer les modifications' : '+ Ajouter le partenaire' }}
+              </button>
+              <button
+                *ngIf="editionPartenaireId !== null"
+                type="button"
+                class="outline-btn"
+                (click)="annulerEditionPartenaire()">
+                Annuler
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div class="panel">
+          <div class="panel-heading">
+            <div>
+              <h3>Liste des partenaires</h3>
+              <p>{{partenaires.length}} partenaire(s)</p>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Nom</th>
+                  <th>Type</th>
+                  <th>Pays / Ville</th>
+                  <th>Contact</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                <tr *ngFor="let p of partenaires">
+                  <td><strong>{{p.nom}}</strong></td>
+                  <td>{{p.typePartenaire}}</td>
+                  <td>{{p.pays}}{{ p.ville ? ' (' + p.ville + ')' : '' }}</td>
+                  <td>
+                    <div>{{p.email || '—'}}</div>
+                    <div class="sub-text" *ngIf="p.telephone">{{p.telephone}}</div>
+                  </td>
+                  <td>
+                    <div class="btn-group" *ngIf="connecte">
+                      <button
+                        type="button"
+                        class="edit-btn"
+                        (click)="commencerEditionPartenaire(p)">
+                        Modifier
+                      </button>
+                      <button
+                        type="button"
+                        class="delete-btn"
+                        (click)="supprimerPartenaire(p.idPartenaire)">
+                        Supprimer
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr *ngIf="partenaires.length===0">
+                  <td colspan="5" class="empty">
+                    Aucun partenaire enregistré.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ACCORDS -->
+      <section *ngIf="page==='accords' && connecte">
+        <div class="panel" *ngIf="connecte">
+          <div class="panel-heading">
+            <div>
+              <h3>{{ editionAccordId !== null ? 'Modifier l’accord' : 'Enregistrer un accord' }}</h3>
+              <p>
+                {{ editionAccordId !== null
+                    ? 'Mettre à jour les informations de la convention sélectionnée'
+                    : 'Ajouter une nouvelle convention de coopération' }}
+              </p>
+            </div>
+            <button
+              *ngIf="editionAccordId !== null"
+              type="button"
+              class="outline-btn"
+              (click)="annulerEditionAccord()">
+              Annuler la modification
+            </button>
+          </div>
+
+          <form (ngSubmit)="ajouterAccord()" class="form-grid">
+            <div>
+              <label>Référence *</label>
+              <input name="reference" [(ngModel)]="nouvelAccord.reference" required>
+            </div>
+
+            <div>
+              <label>Titre *</label>
+              <input name="titre" [(ngModel)]="nouvelAccord.titre" required>
+            </div>
+
+            <div>
+              <label>Type d'accord</label>
+              <select name="typeAccord" [(ngModel)]="nouvelAccord.typeAccord">
+                <option>COOPERATION</option>
+                <option>PARTENARIAT</option>
+                <option>RECHERCHE</option>
+                <option>FORMATION</option>
+              </select>
+            </div>
+
+            <div>
+              <label>Partenaire *</label>
+              <select name="partenaire" [(ngModel)]="nouvelAccord.partenaire" required>
+                <option [ngValue]="null">Choisir un partenaire</option>
+                <option *ngFor="let p of partenaires" [ngValue]="p.idPartenaire">
+                  {{p.nom}} ({{p.pays}})
+                </option>
+              </select>
+            </div>
+
+            <div>
+              <label>Date de signature *</label>
+              <input type="date" name="signature" [(ngModel)]="nouvelAccord.dateSignature" required>
+            </div>
+
+            <div>
+              <label>Date de début</label>
+              <input type="date" name="debut" [(ngModel)]="nouvelAccord.dateDebut">
+            </div>
+
+            <div>
+              <label>Date de fin</label>
+              <input type="date" name="fin" [(ngModel)]="nouvelAccord.dateFin">
+            </div>
+
+            <div>
+              <label>Statut</label>
+              <select name="statut" [(ngModel)]="nouvelAccord.statut">
+                <option>ACTIF</option>
+                <option>EN_PREPARATION</option>
+                <option>EXPIRE</option>
+                <option>SUSPENDU</option>
+                <option>RESILIE</option>
+              </select>
+            </div>
+
+            <div class="full">
+              <label>Objet *</label>
+              <textarea name="objet" [(ngModel)]="nouvelAccord.objet" required></textarea>
+            </div>
+
+            <div class="full">
+              <label>Observations</label>
+              <textarea name="observations" [(ngModel)]="nouvelAccord.observations"></textarea>
+            </div>
+
+            <div>
+              <label class="checkbox-label">
+                <input type="checkbox" name="publie" [(ngModel)]="nouvelAccord.publie">
+                Publier cet accord dans l'espace public
+              </label>
+            </div>
+
+            <div class="full btn-group">
+              <button class="primary-btn" type="submit">
+                {{ editionAccordId !== null ? '✓ Enregistrer les modifications' : '+ Enregistrer l\'accord' }}
+              </button>
+              <button
+                *ngIf="editionAccordId !== null"
+                type="button"
+                class="outline-btn"
+                (click)="annulerEditionAccord()">
+                Annuler
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div class="panel">
+          <div class="panel-heading">
+            <div>
+              <h3>Liste des accords</h3>
+              <p>{{accords.length}} convention(s) enregistrée(s)</p>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Référence</th>
+                  <th>Titre</th>
+                  <th>Partenaire</th>
+                  <th>Comités de suivi</th>
+                  <th>Statut</th>
+                  <th>Publication</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                <tr *ngFor="let a of accords">
+                  <td><strong>{{a.reference}}</strong></td>
+                  <td>{{a.titre}}</td>
+                  <td>
+                    <div>{{a.partenaire?.nom || '—'}}</div>
+                    <div class="sub-text" *ngIf="a.partenaire?.pays">{{a.partenaire.pays}}</div>
+                  </td>
+                  <td>
+                    <div class="chip-list" *ngIf="comitesPourAccord(a.idAccord).length > 0">
+                      <span class="chip" *ngFor="let ac of comitesPourAccord(a.idAccord)">
+                        {{ ac.comite?.nom || ('Comité #' + ac.idComite) }}
+                      </span>
+                    </div>
+                    <span class="sub-text" *ngIf="comitesPourAccord(a.idAccord).length === 0">Aucun</span>
+                  </td>
+                  <td>
+                    <span class="status" [ngClass]="classeStatutAccord(a.statut)">
+                      {{a.statut}}
+                    </span>
+                  </td>
+                  <td>{{a.publie ? 'Publié' : 'Privé'}}</td>
+                  <td>
+                    <div class="btn-group">
+                      <button
+                        type="button"
+                        class="edit-btn"
+                        (click)="ouvrirAccord(a)">
+                        Détails
+                      </button>
+                      <button
+                        type="button"
+                        class="outline-btn mini-btn"
+                        *ngIf="connecte"
+                        (click)="commencerEditionAccord(a)">
+                        Modifier
+                      </button>
+                      <button
+                        type="button"
+                        class="delete-btn"
+                        *ngIf="connecte"
+                        (click)="supprimerAccord(a.idAccord)">
+                        Supprimer
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr *ngIf="accords.length===0">
+                  <td colspan="7" class="empty">
+                    Aucun accord enregistré.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- DÉTAILS D'UN ACCORD -->
+      <section *ngIf="page==='accord-detail' && accordSelectionne">
+        <app-accord-detail
+          [accord]="accordSelectionne"
+          [api]="api"
+          [headers]="headers"
+          [accords]="accords"
+          [connecte]="connecte"
+          (retour)="retourAccord()"
+          (modifier)="commencerEditionAccord($event)"
+          (supprimer)="supprimerAccord($event)"
+          (notify)="recevoirNotification($event)"
+          (changed)="chargerDonneesPrivees()">
+        </app-accord-detail>
+      </section>
+
+      <!-- ACTIVITÉS -->
+      <section *ngIf="page==='activites' && connecte">
+        <app-activites-panel
+          [api]="api"
+          [headers]="headers"
+          [accords]="accords"
+          [connecte]="connecte"
+          (notify)="recevoirNotification($event)">
+        </app-activites-panel>
+      </section>
+
+      <!-- COMITÉS DE SUIVI -->
+      <section *ngIf="page==='comites' && connecte">
+        <app-comites-panel
+          [api]="api"
+          [headers]="headers"
+          [accords]="accords"
+          [connecte]="connecte"
+          (notify)="recevoirNotification($event)"
+          (changed)="chargerDonneesPrivees()">
+        </app-comites-panel>
+      </section>
+
+      <!-- DOCUMENTS -->
+      <section *ngIf="page==='documents' && connecte">
+        <app-documents-panel
+          [api]="api"
+          [headers]="headers"
+          [accords]="accords"
+          [connecte]="connecte"
+          (notify)="recevoirNotification($event)">
+        </app-documents-panel>
+      </section>
+
+      <!-- RECHERCHE MULTICRITÈRE -->
+      <section *ngIf="page==='recherche'">
+        <div class="panel">
+          <div class="panel-heading">
+            <div>
+              <h3>Recherche multicritère</h3>
+              <p>
+                Combinez un ou plusieurs critères pour filtrer les accords
+                <span *ngIf="!connecte"> (mode public : accords publiés uniquement)</span>
+              </p>
+            </div>
+            <div class="btn-group">
+              <button
+                type="button"
+                class="outline-btn"
+                (click)="reinitialiserFiltres()"
+                [disabled]="nombreFiltresActifs === 0">
+                ↺ Réinitialiser les filtres
+              </button>
+            </div>
+          </div>
+
+          <form (ngSubmit)="rechercherAccords()" class="form-grid search-grid">
+            <div>
+              <label>Référence</label>
+              <input
+                name="rechReference"
+                placeholder="Ex : UNCHK-2026-01"
+                [(ngModel)]="filtresRecherche.reference"
+                (ngModelChange)="planifierRecherche()">
+            </div>
+
+            <div>
+              <label>Titre</label>
+              <input
+                name="rechTitre"
+                placeholder="Mot-clé dans le titre..."
+                [(ngModel)]="filtresRecherche.titre"
+                (ngModelChange)="planifierRecherche()">
+            </div>
+
+            <div>
+              <label>Partenaire</label>
+              <input
+                name="rechPartenaire"
+                list="listePartenaires"
+                placeholder="Nom du partenaire..."
+                [(ngModel)]="filtresRecherche.partenaire"
+                (ngModelChange)="planifierRecherche()">
+              <datalist id="listePartenaires">
+                <option *ngFor="let p of partenaires" [value]="p.nom"></option>
+              </datalist>
+            </div>
+
+            <div>
+              <label>Pays du partenaire</label>
+              <input
+                name="rechPays"
+                list="listePays"
+                placeholder="Ex : Sénégal, France..."
+                [(ngModel)]="filtresRecherche.pays"
+                (ngModelChange)="planifierRecherche()">
+              <datalist id="listePays">
+                <option *ngFor="let pays of paysDisponibles" [value]="pays"></option>
+              </datalist>
+            </div>
+
+            <div>
+              <label>Statut</label>
+              <select
+                name="rechStatut"
+                [(ngModel)]="filtresRecherche.statut"
+                (ngModelChange)="rechercherAccords()">
+                <option value="">Tous les statuts</option>
+                <option value="ACTIF">ACTIF</option>
+                <option value="EN_PREPARATION">EN_PREPARATION</option>
+                <option value="EXPIRE">EXPIRE</option>
+                <option value="SUSPENDU">SUSPENDU</option>
+                <option value="RESILIE">RESILIE</option>
+              </select>
+            </div>
+
+            <div>
+              <label>Type d'accord</label>
+              <select
+                name="rechType"
+                [(ngModel)]="filtresRecherche.typeAccord"
+                (ngModelChange)="rechercherAccords()">
+                <option value="">Tous les types</option>
+                <option value="COOPERATION">COOPERATION</option>
+                <option value="PARTENARIAT">PARTENARIAT</option>
+                <option value="RECHERCHE">RECHERCHE</option>
+                <option value="FORMATION">FORMATION</option>
+              </select>
+            </div>
+
+            <div>
+              <label>Date de signature (exacte)</label>
+              <input
+                type="date"
+                name="rechDateExacte"
+                [(ngModel)]="filtresRecherche.dateSignature"
+                (ngModelChange)="rechercherAccords()">
+            </div>
+
+            <div>
+              <label>Signature (du)</label>
+              <input
+                type="date"
+                name="rechDateDebut"
+                [(ngModel)]="filtresRecherche.dateSignatureDebut"
+                (ngModelChange)="rechercherAccords()">
+            </div>
+
+            <div>
+              <label>Signature (au)</label>
+              <input
+                type="date"
+                name="rechDateFin"
+                [(ngModel)]="filtresRecherche.dateSignatureFin"
+                (ngModelChange)="rechercherAccords()">
+            </div>
+
+            <div *ngIf="connecte">
+              <label>Publication</label>
+              <select
+                name="rechPublie"
+                [(ngModel)]="filtresRecherche.publie"
+                (ngModelChange)="rechercherAccords()">
+                <option value="">Tous (publiés et privés)</option>
+                <option value="true">Publiés uniquement</option>
+                <option value="false">Privés uniquement</option>
+              </select>
+            </div>
+
+            <div class="full btn-group">
+              <button class="primary-btn" type="submit">
+                ⌕ Lancer la recherche
+              </button>
+              <button
+                type="button"
+                class="outline-btn"
+                (click)="reinitialiserFiltres()">
+                Réinitialiser
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div class="panel">
+          <div class="panel-heading">
+            <div>
+              <h3>Résultats de la recherche</h3>
+              <p>
+                {{chargementRecherche ? 'Recherche en cours...' : resultatsRecherche.length + ' accord(s) trouvé(s)'}}
+                <span *ngIf="nombreFiltresActifs > 0"> — {{nombreFiltresActifs}} critère(s) actif(s)</span>
+              </p>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Référence</th>
+                  <th>Titre</th>
+                  <th>Type</th>
+                  <th>Partenaire</th>
+                  <th>Pays</th>
+                  <th>Signature</th>
+                  <th>Statut</th>
+                  <th>Publication</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                <tr *ngFor="let a of resultatsRecherche">
+                  <td><strong>{{a.reference}}</strong></td>
+                  <td>{{a.titre}}</td>
+                  <td>{{a.typeAccord || '—'}}</td>
+                  <td>{{a.partenaire?.nom || '—'}}</td>
+                  <td>{{a.partenaire?.pays || '—'}}</td>
+                  <td>{{a.dateSignature || '—'}}</td>
+                  <td>
+                    <span class="status" [ngClass]="classeStatutAccord(a.statut)">
+                      {{a.statut}}
+                    </span>
+                  </td>
+                  <td>{{a.publie ? 'Publié' : 'Privé'}}</td>
+                  <td>
+                    <button type="button" class="edit-btn" (click)="ouvrirAccord(a)">
+                      Détails
+                    </button>
+                  </td>
+                </tr>
+
+                <tr *ngIf="!chargementRecherche && resultatsRecherche.length===0">
+                  <td colspan="9" class="empty">
+                    <div>
+                      <strong>Aucun résultat trouvé.</strong>
+                      <p>Aucun accord ne correspond aux critères de recherche saisis.</p>
+                      <button
+                        type="button"
+                        class="outline-btn"
+                        *ngIf="nombreFiltresActifs > 0"
+                        (click)="reinitialiserFiltres()">
+                        Réinitialiser les filtres
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ACCÈS PUBLIC -->
+      <section *ngIf="page==='public'">
+        <div class="panel">
+          <div class="panel-heading">
+            <div>
+              <h3>Accords publiés</h3>
+              <p>Consultation publique des accords de coopération publiés</p>
+            </div>
+          </div>
+
+          <input
+            class="search-input"
+            placeholder="⌕ Filtrer par référence, titre, partenaire ou pays..."
+            [(ngModel)]="recherche">
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Référence</th>
+                  <th>Titre</th>
+                  <th>Type</th>
+                  <th>Partenaire</th>
+                  <th>Pays</th>
+                  <th>Signature</th>
+                  <th>Statut</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                <tr *ngFor="let a of affichageAccords">
+                  <td><strong>{{a.reference}}</strong></td>
+                  <td>{{a.titre}}</td>
+                  <td>{{a.typeAccord || '—'}}</td>
+                  <td>{{a.partenaire?.nom || '—'}}</td>
+                  <td>{{a.partenaire?.pays || '—'}}</td>
+                  <td>{{a.dateSignature || '—'}}</td>
+                  <td>
+                    <span class="status" [ngClass]="classeStatutAccord(a.statut)">{{a.statut}}</span>
+                  </td>
+                  <td>
+                    <button type="button" class="edit-btn" (click)="ouvrirAccord(a)">
+                      Détails
+                    </button>
+                  </td>
+                </tr>
+
+                <tr *ngIf="affichageAccords.length===0">
+                  <td colspan="8" class="empty">
+                    Aucun accord publié trouvé.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ACCÈS ADMINISTRATEUR REQUIS -->
+      <section *ngIf="!connecte && (page==='partenaires' || page==='accords' || page==='activites' || page==='comites' || page==='documents')">
+        <div class="panel form-panel">
+          <h3>Accès administrateur requis</h3>
+          <p>Connectez-vous pour gérer les données de la plateforme.</p>
+          <button class="primary-btn" (click)="aller('login')">
+            Connexion administrateur
+          </button>
+        </div>
+      </section>
+
+      <footer>
+        © 2026 — Gestion des accords de coopération | UNCHK
+      </footer>
+    </div>
+  </main>
+</div>

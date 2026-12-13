@@ -1,0 +1,29 @@
+
+# Dépendances et compilations
+node_modules/
+dist/
+target/
+.angular/
+coverage/
+
+# Fichiers temporaires
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
+
+# Variables et secrets
+.env
+.env.*
+!.env.example
+application-local.properties
+application-secrets.properties
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# Sauvegardes
+*.backup
+*.bak

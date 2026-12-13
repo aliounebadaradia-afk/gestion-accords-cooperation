@@ -1,0 +1,234 @@
+<div class="panel" *ngIf="connecte && accordId === null">
+  <div class="panel-heading">
+    <div>
+      <h3>{{ editionComiteId !== null ? 'Modifier le comité de suivi' : 'Nouveau comité de suivi' }}</h3>
+      <p>Créer et administrer les comités chargés du suivi des accords</p>
+    </div>
+    <button
+      *ngIf="editionComiteId !== null"
+      type="button"
+      class="outline-btn"
+      (click)="annulerEditionComite()">
+      Annuler
+    </button>
+  </div>
+
+  <form (ngSubmit)="enregistrerComite()" class="form-grid">
+    <div>
+      <label>Nom du comité *</label>
+      <input
+        name="comiteNom"
+        placeholder="Ex : Comité Mixte de Pilotage"
+        [(ngModel)]="formulaireComite.nom"
+        required>
+    </div>
+
+    <div>
+      <label>Responsable</label>
+      <input
+        name="comiteResponsable"
+        placeholder="Nom du responsable"
+        [(ngModel)]="formulaireComite.responsable">
+    </div>
+
+    <div>
+      <label>Email de contact</label>
+      <input
+        type="email"
+        name="comiteEmail"
+        placeholder="comite@unchk.edu.sn"
+        [(ngModel)]="formulaireComite.emailContact">
+    </div>
+
+    <div>
+      <label>Téléphone de contact</label>
+      <input
+        name="comiteTel"
+        placeholder="+221 ..."
+        [(ngModel)]="formulaireComite.telephoneContact">
+    </div>
+
+    <div class="full">
+      <label>Description</label>
+      <textarea
+        name="comiteDescription"
+        placeholder="Missions et attributions du comité..."
+        [(ngModel)]="formulaireComite.description"></textarea>
+    </div>
+
+    <div class="full btn-group">
+      <button class="primary-btn" type="submit" [disabled]="sauvegarde">
+        {{ sauvegarde ? 'Enregistrement...' : (editionComiteId !== null ? '✓ Enregistrer les modifications' : '+ Créer le comité') }}
+      </button>
+      <button
+        *ngIf="editionComiteId !== null"
+        type="button"
+        class="outline-btn"
+        (click)="annulerEditionComite()">
+        Annuler
+      </button>
+    </div>
+  </form>
+</div>
+
+<div class="panel" *ngIf="connecte">
+  <div class="panel-heading">
+    <div>
+      <h3>Associer un comité à un accord</h3>
+      <p>Relier un comité de suivi existant à une convention</p>
+    </div>
+  </div>
+
+  <form (ngSubmit)="associerComite()" class="form-grid">
+    <div *ngIf="accordId === null">
+      <label>Accord *</label>
+      <select name="assocAccord" [(ngModel)]="formulaireAssociation.idAccord" required>
+        <option value="">Choisir un accord</option>
+        <option *ngFor="let a of accords" [value]="a.idAccord">
+          {{ a.reference }} — {{ a.titre }}
+        </option>
+      </select>
+    </div>
+
+    <div>
+      <label>Comité de suivi *</label>
+      <select name="assocComite" [(ngModel)]="formulaireAssociation.idComite" required>
+        <option value="">Choisir un comité</option>
+        <option *ngFor="let c of comites" [value]="c.idComite">
+          {{ c.nom }}
+        </option>
+      </select>
+    </div>
+
+    <div>
+      <label>Date d'association</label>
+      <input type="date" name="assocDate" [(ngModel)]="formulaireAssociation.dateAssociation">
+    </div>
+
+    <div class="full">
+      <label>Observations</label>
+      <textarea
+        name="assocObs"
+        placeholder="Précisions sur le suivi..."
+        [(ngModel)]="formulaireAssociation.observations"></textarea>
+    </div>
+
+    <div class="full">
+      <button class="primary-btn" type="submit">
+        + Associer le comité
+      </button>
+    </div>
+  </form>
+</div>
+
+<div class="panel" *ngIf="accordId === null">
+  <div class="panel-heading">
+    <div>
+      <h3>Liste des comités de suivi</h3>
+      <p>{{ comites.length }} comité(s) enregistré(s)</p>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Nom</th>
+          <th>Responsable</th>
+          <th>Contact</th>
+          <th>Accords suivis</th>
+          <th *ngIf="connecte">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let c of comites">
+          <td>
+            <strong>{{ c.nom }}</strong>
+            <div class="sub-text" *ngIf="c.description">{{ c.description }}</div>
+          </td>
+          <td>{{ c.responsable || '—' }}</td>
+          <td>
+            <div>{{ c.emailContact || '—' }}</div>
+            <div class="sub-text" *ngIf="c.telephoneContact">{{ c.telephoneContact }}</div>
+          </td>
+          <td>
+            <div class="chip-list" *ngIf="associationsPourComite(c.idComite).length > 0">
+              <span class="chip" *ngFor="let assoc of associationsPourComite(c.idComite)">
+                {{ assoc.accord?.reference || ('Accord #' + assoc.idAccord) }}
+              </span>
+            </div>
+            <span class="sub-text" *ngIf="associationsPourComite(c.idComite).length === 0">
+              Aucun accord associé
+            </span>
+          </td>
+          <td *ngIf="connecte">
+            <div class="btn-group">
+              <button type="button" class="edit-btn" (click)="modifierComite(c)">
+                Modifier
+              </button>
+              <button type="button" class="delete-btn" (click)="supprimerComite(c.idComite)">
+                Supprimer
+              </button>
+            </div>
+          </td>
+        </tr>
+
+        <tr *ngIf="comites.length === 0">
+          <td [attr.colspan]="connecte ? 5 : 4" class="empty">
+            Aucun comité de suivi enregistré.
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-heading">
+    <div>
+      <h3>{{ accordId !== null ? 'Comités de suivi associés à cet accord' : 'Associations accord ↔ comité' }}</h3>
+      <p>{{ associations.length }} association(s)</p>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th *ngIf="accordId === null">Accord</th>
+          <th>Comité de suivi</th>
+          <th>Responsable</th>
+          <th>Date d'association</th>
+          <th>Observations</th>
+          <th *ngIf="connecte">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let assoc of associations">
+          <td *ngIf="accordId === null">
+            <strong>{{ assoc.accord?.reference || ('#' + assoc.idAccord) }}</strong>
+            <div class="sub-text" *ngIf="assoc.accord?.titre">{{ assoc.accord.titre }}</div>
+          </td>
+          <td><strong>{{ assoc.comite?.nom || ('Comité #' + assoc.idComite) }}</strong></td>
+          <td>{{ assoc.comite?.responsable || '—' }}</td>
+          <td>{{ assoc.dateAssociation || '—' }}</td>
+          <td>{{ assoc.observations || '—' }}</td>
+          <td *ngIf="connecte">
+            <button
+              type="button"
+              class="delete-btn"
+              (click)="dissocier(assoc.idAccord, assoc.idComite)">
+              Dissocier
+            </button>
+          </td>
+        </tr>
+
+        <tr *ngIf="associations.length === 0">
+          <td [attr.colspan]="accordId === null ? (connecte ? 6 : 5) : (connecte ? 5 : 4)" class="empty">
+            Aucun comité associé pour le moment.
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>

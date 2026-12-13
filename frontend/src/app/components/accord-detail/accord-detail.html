@@ -1,0 +1,210 @@
+<div *ngIf="accord">
+  <div class="panel detail-hero">
+    <div class="detail-hero-top">
+      <div>
+        <button type="button" class="outline-btn mini-btn" (click)="retour.emit()">
+          ← Retour
+        </button>
+        <div class="detail-badges">
+          <span class="chip">{{ accord.reference }}</span>
+          <span class="status" [ngClass]="classeStatut(accord.statut)">{{ accord.statut }}</span>
+          <span class="chip">{{ accord.typeAccord || 'COOPERATION' }}</span>
+          <span class="status" [class.green]="accord.publie">
+            {{ accord.publie ? 'Publié' : 'Privé' }}
+          </span>
+        </div>
+        <h2 class="detail-title">{{ accord.titre }}</h2>
+        <p class="sub-text" *ngIf="accord.partenaire">
+          Partenaire : <strong>{{ accord.partenaire.nom }}</strong>
+          ({{ accord.partenaire.typePartenaire }} — {{ accord.partenaire.pays }})
+        </p>
+      </div>
+
+      <div class="btn-group" *ngIf="connecte">
+        <button type="button" class="primary-btn" (click)="modifier.emit(accord)">
+          ✎ Modifier l’accord
+        </button>
+        <button type="button" class="delete-btn detail-delete" (click)="supprimer.emit(accord.idAccord)">
+          Supprimer
+        </button>
+      </div>
+    </div>
+
+    <div class="tab-bar">
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="onglet==='infos'"
+        (click)="onglet='infos'">
+        Informations détaillées
+      </button>
+      <button
+        *ngIf="connecte"
+        type="button"
+        class="tab-btn"
+        [class.active]="onglet==='activites'"
+        (click)="onglet='activites'">
+        Activités
+      </button>
+      <button
+        *ngIf="connecte"
+        type="button"
+        class="tab-btn"
+        [class.active]="onglet==='comites'"
+        (click)="onglet='comites'">
+        Comités de suivi
+      </button>
+      <button
+        *ngIf="connecte"
+        type="button"
+        class="tab-btn"
+        [class.active]="onglet==='documents'"
+        (click)="onglet='documents'">
+        Documents PDF
+      </button>
+    </div>
+  </div>
+
+  <!-- ONGLET INFOS -->
+  <div *ngIf="onglet==='infos'" class="detail-grid">
+    <div class="panel">
+      <div class="panel-heading">
+        <div>
+          <h3>Chronologie et statut</h3>
+          <p>Dates clés de la convention</p>
+        </div>
+      </div>
+
+      <dl class="info-list">
+        <div>
+          <dt>Référence</dt>
+          <dd><strong>{{ accord.reference }}</strong></dd>
+        </div>
+        <div>
+          <dt>Type d'accord</dt>
+          <dd>{{ accord.typeAccord || '—' }}</dd>
+        </div>
+        <div>
+          <dt>Date de signature</dt>
+          <dd>{{ accord.dateSignature || '—' }}</dd>
+        </div>
+        <div>
+          <dt>Date de début</dt>
+          <dd>{{ accord.dateDebut || 'Non précisée' }}</dd>
+        </div>
+        <div>
+          <dt>Date de fin</dt>
+          <dd>{{ accord.dateFin || 'Indéterminée' }}</dd>
+        </div>
+        <div>
+          <dt>Statut</dt>
+          <dd>
+            <span class="status" [ngClass]="classeStatut(accord.statut)">{{ accord.statut }}</span>
+          </dd>
+        </div>
+        <div>
+          <dt>Visibilité</dt>
+          <dd>{{ accord.publie ? 'Publié sur l’espace public' : 'Usage interne uniquement' }}</dd>
+        </div>
+      </dl>
+    </div>
+
+    <div class="panel">
+      <div class="panel-heading">
+        <div>
+          <h3>Partenaire signataire</h3>
+          <p>Coordonnées de l'établissement</p>
+        </div>
+      </div>
+
+      <dl class="info-list" *ngIf="accord.partenaire; else aucunPartenaire">
+        <div>
+          <dt>Nom</dt>
+          <dd><strong>{{ accord.partenaire.nom }}</strong></dd>
+        </div>
+        <div>
+          <dt>Type</dt>
+          <dd>{{ accord.partenaire.typePartenaire || '—' }}</dd>
+        </div>
+        <div>
+          <dt>Pays / Ville</dt>
+          <dd>{{ accord.partenaire.pays }} {{ accord.partenaire.ville ? '— ' + accord.partenaire.ville : '' }}</dd>
+        </div>
+        <div>
+          <dt>Email</dt>
+          <dd>{{ accord.partenaire.email || '—' }}</dd>
+        </div>
+        <div>
+          <dt>Téléphone</dt>
+          <dd>{{ accord.partenaire.telephone || '—' }}</dd>
+        </div>
+        <div>
+          <dt>Site web</dt>
+          <dd>{{ accord.partenaire.siteWeb || '—' }}</dd>
+        </div>
+        <div>
+          <dt>Adresse</dt>
+          <dd>{{ accord.partenaire.adresse || '—' }}</dd>
+        </div>
+      </dl>
+      <ng-template #aucunPartenaire>
+        <p class="sub-text">Aucun partenaire associé.</p>
+      </ng-template>
+    </div>
+
+    <div class="panel full">
+      <div class="panel-heading">
+        <div>
+          <h3>Objet et observations</h3>
+          <p>Contenu et notes complémentaires</p>
+        </div>
+      </div>
+
+      <div class="detail-block">
+        <h4>Objet de l'accord</h4>
+        <p>{{ accord.objet || 'Aucun objet renseigné.' }}</p>
+      </div>
+
+      <div class="detail-block" *ngIf="accord.observations">
+        <h4>Observations</h4>
+        <p>{{ accord.observations }}</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ONGLET ACTIVITÉS -->
+  <app-activites-panel
+    *ngIf="connecte && onglet==='activites'"
+    [api]="api"
+    [headers]="headers"
+    [accords]="accords"
+    [accordId]="accord.idAccord"
+    [connecte]="connecte"
+    (notify)="notify.emit($event)"
+    (changed)="changed.emit()">
+  </app-activites-panel>
+
+  <!-- ONGLET COMITÉS -->
+  <app-comites-panel
+    *ngIf="connecte && onglet==='comites'"
+    [api]="api"
+    [headers]="headers"
+    [accords]="accords"
+    [accordId]="accord.idAccord"
+    [connecte]="connecte"
+    (notify)="notify.emit($event)"
+    (changed)="changed.emit()">
+  </app-comites-panel>
+
+  <!-- ONGLET DOCUMENTS -->
+  <app-documents-panel
+    *ngIf="connecte && onglet==='documents'"
+    [api]="api"
+    [headers]="headers"
+    [accords]="accords"
+    [accordId]="accord.idAccord"
+    [connecte]="connecte"
+    (notify)="notify.emit($event)"
+    (changed)="changed.emit()">
+  </app-documents-panel>
+</div>

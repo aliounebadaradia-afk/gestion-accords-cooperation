@@ -1,0 +1,105 @@
+<div class="panel" *ngIf="connecte">
+  <div class="panel-heading">
+    <div>
+      <h3>Joindre un document PDF</h3>
+      <p>Format autorisé : PDF (.pdf) — Taille maximale : 20 Mo</p>
+    </div>
+  </div>
+
+  <form (ngSubmit)="televerser(fileInput)" class="form-grid">
+    <div *ngIf="accordId === null">
+      <label>Accord concerné *</label>
+      <select name="docAccord" [(ngModel)]="accordSelectionneId" required>
+        <option value="">Choisir un accord</option>
+        <option *ngFor="let a of accords" [value]="a.idAccord">
+          {{ a.reference }} — {{ a.titre }}
+        </option>
+      </select>
+    </div>
+
+    <div [class.full]="accordId !== null">
+      <label>Fichier PDF *</label>
+      <input
+        #fileInput
+        type="file"
+        accept=".pdf,application/pdf"
+        (change)="onFichierChange($event)">
+      <div class="sub-text" *ngIf="fichierSelectionne">
+        Sélectionné : <strong>{{ fichierSelectionne.name }}</strong> ({{ formaterTaille(fichierSelectionne.size) }})
+      </div>
+    </div>
+
+    <div class="full">
+      <button class="primary-btn" type="submit" [disabled]="envoiEnCours">
+        {{ envoiEnCours ? 'Téléversement en cours...' : '↑ Enregistrer le document PDF' }}
+      </button>
+    </div>
+  </form>
+</div>
+
+<div class="panel">
+  <div class="panel-heading">
+    <div>
+      <h3>Documents associés</h3>
+      <p>{{ chargement ? 'Chargement...' : documentsFiltres.length + ' document(s)' }}</p>
+    </div>
+
+    <div *ngIf="accordId === null">
+      <select [(ngModel)]="filtreAccordId" class="inline-select">
+        <option value="">Tous les accords</option>
+        <option *ngFor="let a of accords" [value]="a.idAccord">
+          {{ a.reference }}
+        </option>
+      </select>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th *ngIf="accordId === null">Accord</th>
+          <th>Nom du fichier</th>
+          <th>Type</th>
+          <th>Taille</th>
+          <th>Date d'ajout</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let doc of documentsFiltres">
+          <td *ngIf="accordId === null">
+            <strong>{{ doc.accord?.reference || '—' }}</strong>
+          </td>
+          <td><strong>{{ doc.nomFichier }}</strong></td>
+          <td>{{ doc.typeMime || 'application/pdf' }}</td>
+          <td>{{ formaterTaille(doc.tailleOctets) }}</td>
+          <td>{{ doc.dateAjout ? (doc.dateAjout | date:'dd/MM/yyyy HH:mm') : '—' }}</td>
+          <td>
+            <div class="btn-group">
+              <button type="button" class="edit-btn" (click)="ouvrirDocument(doc, true)">
+                Consulter
+              </button>
+              <button type="button" class="outline-btn mini-btn" (click)="ouvrirDocument(doc, false)">
+                Télécharger
+              </button>
+              <button
+                *ngIf="connecte"
+                type="button"
+                class="delete-btn"
+                (click)="supprimer(doc.idDocument)">
+                Supprimer
+              </button>
+            </div>
+          </td>
+        </tr>
+
+        <tr *ngIf="!chargement && documentsFiltres.length === 0">
+          <td [attr.colspan]="accordId === null ? 6 : 5" class="empty">
+            Aucun document PDF associé pour le moment.
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
